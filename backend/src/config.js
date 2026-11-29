@@ -18,6 +18,7 @@ export const config = {
   },
   jwtSecret: process.env.JWT_SECRET,
   devShowOtp: process.env.DEV_SHOW_OTP === 'true',
+  devMailFail: process.env.DEV_MAIL_FAIL === 'true',
   // Regras de negócio parametrizadas (não espalhar números pelo código)
   rules: {
     brlPerPoint: 100,        // 1 ponto a cada R$ 100,00
