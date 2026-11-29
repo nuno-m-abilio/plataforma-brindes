@@ -70,6 +70,7 @@ CREATE TABLE rewards (
   points_cost INT UNSIGNED NOT NULL,
   stock       INT          NOT NULL DEFAULT 0,
   active      BOOLEAN      NOT NULL DEFAULT TRUE,
+  deleted_at  DATETIME     NULL,
   created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_rewards_active (active),
