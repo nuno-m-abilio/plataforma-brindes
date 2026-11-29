@@ -30,5 +30,9 @@ export const config = {
     adminLoginBlockMinutes: 15,  // ...por este tempo
     jwtExpiresIn: '2h',
     pickupDeadlineDays: 30,
+    csvMaxBytes: 2 * 1024 * 1024, // tamanho máximo do CSV
+    csvMaxRows: 5000,             // linhas de dados por arquivo
+    historyLimit: 200,            // movimentações no extrato
+    importHistoryLimit: 100,      // lotes no histórico de importações
   },
 };

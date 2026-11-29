@@ -9,7 +9,6 @@ Rotas protegidas exigem o header `Authorization: Bearer <token>`.
 | POST | /auth/otp/verify | Público | Valida OTP e devolve JWT | 
 | POST | /auth/admin/login | Público | Login do admin | 
 | GET | /me | Cliente | Dados e saldo | 
-| GET | /me/points/history | Cliente | Extrato de pontos | 
 | GET | /rewards | Cliente | Vitrine (apenas ativos) | 
 | POST | /redemptions | Cliente | Realiza resgate | 
 | GET | /me/redemptions | Cliente | Meus resgates | 
@@ -23,7 +22,10 @@ Rotas protegidas exigem o header `Authorization: Bearer <token>`.
 | PATCH | /admin/redemptions/:id/status | Admin | RETIRADO ou CANCELADO | 
 | GET | /admin/otp/balance | Admin | Saldo da franquia de SMS | 
 | POST | /admin/otp/recharge | Admin | Recarrega a franquia (lote de 1.000) | 
-| GET | /admin/otp/events | Admin | Recargas e falhas do SMS | 
+| GET | /admin/otp/events | Admin | Recargas e falhas do SMS |
+| GET | /admin/customers | Admin | Lista clientes ativos com saldo |
+| GET | /admin/customers/:id/history | Admin | Extrato de um cliente |
+| GET | /admin/points/imports | Admin | Histórico de importações de CSV |
 
 ## Formatos
 
@@ -65,60 +67,58 @@ Erros: `401 INVALID_CREDENTIALS` "E-mail ou senha inválidos." (o mesmo para e-m
 
 ### Pontos e Perfil do Cliente
 
-**GET /me** → `200`
+**GET /me** → `200 { "id": 1, "name": "Maria Silva", "phone": "5544999990001", "pointsBalance": 15, "updatedAt": "2026-11-28T18:00:00.000Z" }`
 
-```
-{
-  "id": 1,
-  "name": "Maria Silva",
-  "phone": "5544999990001",
-  "pointsBalance": 15,
-  "updatedAt": "2026-11-28T18:00:00.000Z"
-}
-
-```
-
-**GET /me/points/history** → `200`
+**GET /me/points/history** e **GET /admin/customers/:id/history** → `200`, até 200 movimentações, mais recentes primeiro:
 
 ```
 [
-  {
-    "id": 10,
-    "type": "CREDIT_PURCHASE",
-    "points": 5,
-    "description": "Compra importada - Loja Centro",
-    "createdAt": "2026-11-28T18:00:00.000Z"
-  },
-  {
-    "id": 11,
-    "type": "DEBIT_REDEMPTION",
-    "points": -10,
-    "description": "Resgate: Camiseta Básica",
-    "createdAt": "2026-11-28T19:00:00.000Z"
-  }
+  { "id": 10, "type": "CREDIT_IMPORT", "points": 5, "description": "Compra importada - Loja Centro", "createdAt": "..." },
+  { "id": 11, "type": "DEBIT_REDEMPTION", "points": -10, "description": "Resgate: Garrafa Térmica", "createdAt": "..." }
 ]
-
 ```
+`type`: `CREDIT_IMPORT`, `DEBIT_REDEMPTION`, `REFUND_REDEMPTION` ou `ADJUSTMENT`.
+`description`: "Compra importada - <loja>", "Resgate: <brinde>", "Estorno de resgate: <brinde>" ou "Ajuste de pontos".
+`createdAt` é a data em que o ponto entrou no sistema (na importação, a data do processamento, não a data da compra).
 
-**POST /admin/points/import** (multipart/form-data, campo `file`) → `200`
+Erros de `/admin/customers/:id/history`: `400 VALIDATION_ERROR` (id inválido), `404 CUSTOMER_NOT_FOUND`.
+Erro de `/me`: `401 UNAUTHENTICATED` se o cliente não existe mais ou está inativo.
+
+**GET /admin/customers** → `200 [{ "id": 1, "name": "Maria Silva", "phone": "5544999990001", "pointsBalance": 15, "updatedAt": "..." }]` (somente clientes ativos, ordenados por nome)
+
+**GET /admin/points/imports** → `200`, os 100 lotes mais recentes:
+`[{ "id": 2, "createdAt": "...", "storeId": 1, "storeName": "Loja Centro", "fileName": "vendas.csv", "adminName": "Administrador", "total": 50, "accepted": 48, "rejected": 2 }]`
+
+**POST /admin/points/import** (multipart/form-data, campos `storeId` e `file`) → `200`
 
 ```
 {
-  "total": 50,
-  "accepted": 48,
-  "rejected": 2,
-  "errors": [
-    { "line": 12, "reason": "Telefone inválido" },
-    { "line": 34, "reason": "Valor numérico inválido" }
-  ]
+  "total": 7,
+  "accepted": 3,
+  "rejected": 4,
+  "errors": [ { "line": 5, "reason": "Telefone inválido" } ],
+  "pointsGranted": 14,
+  "customersCreated": 1
 }
-
 ```
+`pointsGranted` e `customersCreated` são extras (o front pode ignorar). `line` segue a planilha: cabeçalho = linha 1.
+Se **nenhuma** linha for aceita, nada é gravado e o lote não aparece no histórico (o arquivo corrigido pode ser reenviado).
 
-| Status | code | Quando | 
-| ----- | ----- | ----- | 
-| 400 | INVALID_CSV | Arquivo ausente ou cabeçalho fora do padrão | 
-| 409 | DUPLICATE_FILE | Este arquivo CSV já foi importado anteriormente | 
+| Status | code | Quando |
+| ----- | ----- | ----- |
+| 400 | INVALID_STORE | `storeId` ausente, inexistente ou de loja inativa |
+| 400 | INVALID_CSV | Arquivo ausente, vazio, ilegível, maior que 2 MB, com mais de 5.000 linhas ou cabeçalho fora do padrão |
+| 409 | DUPLICATE_FILE | Mesmo conteúdo já importado antes (em qualquer loja) |
+| 409 | IMPORT_CONFLICT | Duas importações simultâneas conflitaram; tentar de novo |
+
+**Formato do CSV**
+- Colunas: `id_transacao, telefone, valor, data` (opcional: `nome`). Separador `,` ou `;`; aceita BOM do Excel.
+- `telefone`: com ou sem máscara. Com 10 ou 11 dígitos (DDD + número) o sistema acrescenta o `55`.
+- `valor`: `250`, `250.50`, `250,50`, `1.250,50`, `R$ 250,00`. Separador seguido de 3 dígitos é milhar (`1.250` = 1250).
+- `data`: `AAAA-MM-DD` ou `DD/MM/AAAA`.
+- 1 ponto a cada R$ 100,00 por linha (`FLOOR(valor/100)`). Compra abaixo de R$ 100 é aceita com 0 pontos.
+- Telefone que não existe na base cria o cliente, vinculado à loja escolhida (nome vem da coluna `nome`, ou "Cliente <telefone>").
+- Motivos de rejeição: ID ausente ou longo demais, telefone inválido, valor inválido, data inválida, ID repetido no arquivo, transação já importada nesta loja, cliente inativo.
 
 ### Lojas, Brindes e Resgates
 
