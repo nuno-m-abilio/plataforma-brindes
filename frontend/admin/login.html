@@ -2,16 +2,47 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin - Login - Plataforma de Brindes</title>
-  <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/components.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login Administrativo | Shaw Brindes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
 </head>
 <body>
-  <main class="container">
-    <h1>Admin - Login</h1>
-    <!-- TODO -->
+  <header class="navbar">
+    <div class="container">
+      <a href="../index.html" class="navbar-brand">Shaw <span>Brindes</span> <small style="font-family: var(--font-sans); font-size: 0.75rem; font-weight: 500; opacity: 0.8; margin-left: 6px;">ADMIN</small></a>
+      <nav class="navbar-links">
+        <a href="../index.html">Área do Cliente</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="auth-wrapper">
+    <div class="card">
+      <h1>Acesso Interno</h1>
+      <p class="text-muted mb-3">Entre com suas credenciais administrativas para gerenciar brindes, pontos e resgates.</p>
+
+      <form id="form-admin-login" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="email">E-mail institucional</label>
+          <input type="email" id="email" class="form-control" placeholder="admin@brindes.local">
+          <div id="email-error" class="field-error hidden"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Senha</label>
+          <input type="password" id="password" class="form-control" placeholder="••••••••">
+          <div id="password-error" class="field-error hidden"></div>
+        </div>
+
+        <button type="submit" id="btn-login" class="btn btn-primary btn-block">Entrar no Painel</button>
+      </form>
+    </div>
   </main>
-  <script type="module" src="/js/pages/admin-login.js"></script>
+
+  <script type="module" src="../js/pages/admin-login.js"></script>
 </body>
 </html>

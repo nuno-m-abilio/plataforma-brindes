@@ -2,16 +2,109 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin - Resgates - Plataforma de Brindes</title>
-  <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/components.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerenciar Resgates | Shaw Brindes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
 </head>
 <body>
+  <header class="navbar">
+    <div class="container">
+      <a href="./brindes.html" class="navbar-brand">Shaw <span>Brindes</span></a>
+      <nav class="navbar-links">
+        <a href="./brindes.html">Brindes</a>
+        <a href="./pontos.html">Pontos & SMS</a>
+        <a href="./resgates.html" class="active">Resgates</a>
+        <button type="button" id="btn-logout" class="btn btn-sm btn-outline" style="color: #fff; border-color: #4a6b5d;">Sair</button>
+      </nav>
+    </div>
+  </header>
+
   <main class="container">
-    <h1>Admin - Resgates</h1>
-    <!-- TODO -->
+    <div style="margin-bottom: 20px;">
+      <h1 style="margin: 0;">Solicitações de Resgate</h1>
+      <p class="text-muted" style="margin: 4px 0 0;">Acompanhe os pedidos e confirme a retirada ou o cancelamento.</p>
+    </div>
+
+    <!-- Barra de Pesquisa e Filtros (RF41) -->
+    <section class="card mb-3" style="padding: 16px;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: end;">
+        <div style="grid-column: span 2;">
+          <label class="form-label" for="search-redemption">Pesquisar</label>
+          <input type="search" id="search-redemption" class="form-control" placeholder="Código, cliente, telefone ou brinde...">
+        </div>
+
+        <div>
+          <label class="form-label" for="filter-store">Loja</label>
+          <div class="combobox" id="store-combobox">
+            <input
+              type="search"
+              id="filter-store"
+              class="form-control"
+              autocomplete="off"
+              placeholder="Digite ou selecione..."
+            >
+            <div id="store-menu" class="combobox-menu hidden"></div>
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label" for="status-filter">Situação</label>
+          <select id="status-filter" class="form-control">
+            <option value="">Todas</option>
+            <option value="PENDENTE">Pendentes</option>
+            <option value="RETIRADO">Retirados</option>
+            <option value="CANCELADO">Cancelados</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="form-label" for="email-filter">E-mail Loja</label>
+          <select id="email-filter" class="form-control">
+            <option value="">Todos</option>
+            <option value="SENT">Enviado</option>
+            <option value="FAILED">Falha no envio</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="form-label" for="date-from">De</label>
+          <input type="date" id="date-from" class="form-control">
+        </div>
+
+        <div>
+          <label class="form-label" for="date-to">Até</label>
+          <input type="date" id="date-to" class="form-control">
+        </div>
+
+        <div>
+          <button type="button" id="btn-clear-filters" class="btn btn-outline btn-block">Limpar filtros</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Cliente</th>
+            <th>Brinde</th>
+            <th>Loja</th>
+            <th>Data</th>
+            <th>E-mail Loja</th>
+            <th>Situação</th>
+            <th style="width: 190px;">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="admin-redemptions-body"></tbody>
+      </table>
+    </div>
   </main>
-  <script type="module" src="/js/pages/admin-resgates.js"></script>
+
+  <script type="module" src="../js/pages/admin-resgates.js"></script>
 </body>
 </html>

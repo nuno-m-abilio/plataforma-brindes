@@ -2,16 +2,89 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin - Pontos - Plataforma de Brindes</title>
-  <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/components.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Importar Pontos & SMS | Shaw Brindes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
 </head>
 <body>
+  <header class="navbar">
+    <div class="container">
+      <a href="./brindes.html" class="navbar-brand">Shaw <span>Brindes</span></a>
+      <nav class="navbar-links">
+        <a href="./brindes.html">Brindes</a>
+        <a href="./pontos.html" class="active">Pontos & SMS</a>
+        <a href="./resgates.html">Resgates</a>
+        <button type="button" id="btn-logout" class="btn btn-sm btn-outline" style="color: #fff; border-color: #4a6b5d;">Sair</button>
+      </nav>
+    </div>
+  </header>
+
   <main class="container">
-    <h1>Admin - Pontos</h1>
-    <!-- TODO -->
+    <!-- Card de Franquia de SMS -->
+    <section class="card mb-3">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+        <div>
+          <span class="badge badge-gold mb-1">Controle de Mensageria (OTP)</span>
+          <h2 style="margin: 4px 0;">Franquia de SMS: <span id="sms-remaining">-</span> disparos restantes</h2>
+          <p class="text-muted" style="margin: 0;">Consumidos: <strong id="sms-used">-</strong> de <strong id="sms-total">-</strong> disparos contratados.</p>
+        </div>
+        <button type="button" id="btn-recharge-sms" class="btn btn-accent">Registrar Recarga (+1.000)</button>
+      </div>
+
+      <div id="sms-alert" class="alert alert-warning mt-2 hidden" style="margin-bottom: 0;">
+        <strong>Atenção:</strong> Restam 20% ou menos da franquia de SMS. Registre uma nova recarga para evitar bloqueios no login dos clientes.
+      </div>
+    </section>
+
+    <!-- Card de Importação de CSV -->
+    <section class="card">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+        <div>
+          <h1 style="margin: 0 0 4px;">Importar Pontos via CSV</h1>
+          <p class="text-muted" style="margin: 0;">Envie o arquivo padronizado exportado do sistema financeiro das lojas.</p>
+        </div>
+        <button type="button" id="btn-download-template" class="btn btn-sm btn-outline">Baixar modelo CSV</button>
+      </div>
+
+      <form id="form-csv" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="csv-file">Arquivo CSV (colunas: id_transacao, telefone, valor, data)</label>
+          <input type="file" id="csv-file" accept=".csv,text/csv" class="form-control">
+          <div id="file-error" class="field-error hidden"></div>
+        </div>
+
+        <button type="submit" id="btn-upload" class="btn btn-primary">Processar Arquivo</button>
+      </form>
+
+      <!-- Resultado da Importação -->
+      <div id="import-result" class="mt-3 hidden">
+        <hr style="border: 0; border-top: 1px solid var(--color-border); margin: 20px 0;">
+        <h3>Resumo da Importação</h3>
+        <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px;">
+          <span class="badge badge-muted">Total lido: <strong id="res-total">0</strong></span>
+          <span class="badge badge-success">Aceitas: <strong id="res-accepted">0</strong></span>
+          <span class="badge badge-danger">Rejeitadas: <strong id="res-rejected">0</strong></span>
+        </div>
+
+        <div id="errors-wrapper" class="table-wrapper hidden">
+          <table>
+            <thead>
+              <tr>
+                <th>Linha</th>
+                <th>Motivo da inconsistência</th>
+              </tr>
+            </thead>
+            <tbody id="errors-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
-  <script type="module" src="/js/pages/admin-pontos.js"></script>
+
+  <script type="module" src="../js/pages/admin-pontos.js"></script>
 </body>
 </html>
