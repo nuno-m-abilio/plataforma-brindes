@@ -274,6 +274,25 @@ export async function mockApi(path, { method = 'GET', body, formData } = {}) {
     return redemption;
   }
 
+  // --- ADMIN CUSTOMERS (CLIENTES - RF39) ---
+  if (method === 'GET' && cleanPath === '/admin/customers') {
+    return db.customers;
+  }
+
+  if (method === 'GET' && cleanPath.startsWith('/admin/customers/') && cleanPath.endsWith('/history')) {
+    const cid = Number(cleanPath.split('/')[3]);
+    return db.history
+      .filter((h) => h.customerId === cid)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+
+  if (method === 'GET' && cleanPath.startsWith('/admin/customers/') && cleanPath.endsWith('/redemptions')) {
+    const cid = Number(cleanPath.split('/')[3]);
+    return db.redemptions
+      .filter((r) => r.customerId === cid)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+
   // --- STORES (LOJAS) ---
   if (method === 'GET' && cleanPath === '/stores') {
     return db.stores.filter((s) => s.active !== false);
