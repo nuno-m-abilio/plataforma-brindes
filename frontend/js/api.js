@@ -1,9 +1,14 @@
 import { getToken, getRole, clearSession } from './session.js';
+import { mockApi } from './mock.js';
 
-// Uso: const dados = await api('/rewards');
-//      await api('/redemptions', { method: 'POST', body: { rewardId: 1 } });
-//      await api('/admin/points/import', { method: 'POST', formData });
+// Altere para false quando o back-end estiver rodando com todos os endpoints
+export const USE_MOCK = true;
+
 export async function api(path, { method = 'GET', body, formData } = {}) {
+  if (USE_MOCK) {
+    return mockApi(path, { method, body, formData });
+  }
+
   const headers = {};
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -20,13 +25,14 @@ export async function api(path, { method = 'GET', body, formData } = {}) {
   const data = await res.json().catch(() => null);
 
   if (!res.ok) {
-    // Sessão expirada: volta para o login
     if (res.status === 401 && token) {
       const role = getRole();
       clearSession();
       location.href = role === 'ADMIN' ? '/admin/login.html' : '/index.html';
     }
-    throw new Error(data?.error?.message || 'Erro inesperado');
+    const err = new Error(data?.error?.message || 'Erro inesperado');
+    err.code = data?.error?.code;
+    throw err;
   }
   return data;
 }

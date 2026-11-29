@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerenciar Lojas | Shaw Brindes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container">
+      <a href="./brindes.html" class="navbar-brand">Shaw <span>Brindes</span></a>
+      <nav class="navbar-links">
+        <a href="./brindes.html">Brindes</a>
+        <a href="./lojas.html" class="active">Lojas</a>
+        <a href="./clientes.html">Clientes</a>
+        <a href="./pontos.html">Pontos & SMS</a>
+        <a href="./resgates.html">Resgates</a>
+        <button type="button" id="btn-logout" class="btn btn-sm btn-outline" style="color: #fff; border-color: #4a6b5d;">Sair</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+      <div>
+        <h1 style="margin: 0;">Lojas Participantes</h1>
+        <p class="text-muted" style="margin: 4px 0 0;">Gerencie as lojas parceiras e os e-mails institucionais que recebem as notificações de resgate.</p>
+      </div>
+      <button type="button" id="btn-new-store" class="btn btn-primary">+ Nova Loja</button>
+    </div>
+
+    <!-- Barra de Pesquisa e Filtros -->
+    <section class="card mb-3" style="padding: 16px;">
+      <div style="display: grid; grid-template-columns: 2fr 1fr auto; gap: 12px; align-items: end;">
+        <div>
+          <label class="form-label" for="search-store">Pesquisar loja</label>
+          <input type="search" id="search-store" class="form-control" placeholder="Buscar por nome, cidade ou e-mail...">
+        </div>
+
+        <div>
+          <label class="form-label" for="filter-status">Situação</label>
+          <select id="filter-status" class="form-control">
+            <option value="">Todas</option>
+            <option value="ACTIVE">Ativas</option>
+            <option value="INACTIVE">Inativas</option>
+          </select>
+        </div>
+
+        <button type="button" id="btn-clear-filters" class="btn btn-outline">Limpar</button>
+      </div>
+    </section>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Nome da Loja</th>
+            <th>Cidade</th>
+            <th>E-mail(s) de Contato</th>
+            <th>Situação</th>
+            <th style="width: 195px;">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="stores-body"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- Modal Criar / Editar Loja -->
+  <div id="store-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h2 id="modal-form-title">Nova Loja</h2>
+
+      <form id="form-store" novalidate>
+        <input type="hidden" id="store-id">
+
+        <div class="form-group">
+          <label class="form-label" for="store-name">Nome da loja</label>
+          <input type="text" id="store-name" class="form-control" placeholder="Ex.: Loja Centro">
+          <div id="name-error" class="field-error hidden"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="store-city">Cidade</label>
+          <input type="text" id="store-city" class="form-control" placeholder="Ex.: Maringá">
+          <div id="city-error" class="field-error hidden"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="store-email">E-mail(s) institucional(is) *</label>
+          <input type="text" id="store-email" class="form-control" placeholder="loja@empresa.com.br, gerente@empresa.com.br">
+          <small class="text-muted" style="display: block; margin-top: 4px; font-size: 0.8rem;">
+            Obrigatório. Separe por vírgula caso deseje notificar mais de um e-mail.
+          </small>
+          <div id="email-error" class="field-error hidden"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-form" class="btn btn-outline">Cancelar</button>
+          <button type="submit" id="btn-save-store" class="btn btn-primary">Salvar Loja</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Confirmação de Inativação / Reativação -->
+  <div id="status-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h2 id="status-modal-title">Inativar loja?</h2>
+      <p id="status-modal-desc" class="text-muted"></p>
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-status" class="btn btn-outline">Cancelar</button>
+        <button type="button" id="btn-confirm-status" class="btn btn-danger">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="../js/pages/admin-lojas.js"></script>
+</body>
+</html>

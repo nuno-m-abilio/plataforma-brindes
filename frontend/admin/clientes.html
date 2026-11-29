@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerenciar Clientes | Shaw Brindes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container">
+      <a href="./brindes.html" class="navbar-brand">Shaw <span>Brindes</span></a>
+      <nav class="navbar-links">
+        <a href="./brindes.html">Brindes</a>
+        <a href="./lojas.html">Lojas</a>
+        <a href="./clientes.html" class="active">Clientes</a>
+        <a href="./pontos.html">Pontos & SMS</a>
+        <a href="./resgates.html">Resgates</a>
+        <button type="button" id="btn-logout" class="btn btn-sm btn-outline" style="color: #fff; border-color: #4a6b5d;">Sair</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div style="margin-bottom: 20px;">
+      <h1 style="margin: 0;">Clientes Participantes</h1>
+      <p class="text-muted" style="margin: 4px 0 0;">Consulte o saldo de pontos e o extrato completo de movimentações e resgates dos clientes.</p>
+    </div>
+
+    <!-- Barra de Pesquisa e Filtros -->
+    <section class="card mb-3" style="padding: 16px;">
+      <div style="display: grid; grid-template-columns: 2fr 1fr auto; gap: 12px; align-items: end;">
+        <div>
+          <label class="form-label" for="search-customer">Pesquisar cliente</label>
+          <input type="search" id="search-customer" class="form-control" placeholder="Buscar por nome ou telefone...">
+        </div>
+
+        <div>
+          <label class="form-label" for="filter-balance">Saldo de pontos</label>
+          <select id="filter-balance" class="form-control">
+            <option value="">Todos</option>
+            <option value="WITH_POINTS">Com pontos disponíveis</option>
+            <option value="ZERO">Saldo zerado</option>
+          </select>
+        </div>
+
+        <button type="button" id="btn-clear-filters" class="btn btn-outline">Limpar</button>
+      </div>
+    </section>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Telefone</th>
+            <th>Saldo Atual</th>
+            <th>Última Atualização</th>
+            <th style="width: 150px;">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="customers-body"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- Modal Extrato do Cliente -->
+  <div id="statement-modal" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width: 720px; max-height: 88vh; overflow-y: auto;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px;">
+        <div>
+          <h2 id="modal-customer-name" style="margin: 0;">Extrato do Cliente</h2>
+          <p id="modal-customer-phone" class="text-muted" style="margin: 4px 0 0;"></p>
+        </div>
+        <span class="badge badge-gold" style="font-size: 0.92rem; padding: 6px 14px;">
+          Saldo: <strong id="modal-customer-balance">0</strong> pts
+        </span>
+      </div>
+
+      <h3 style="margin-top: 8px;">Movimentações de Pontos</h3>
+      <div class="table-wrapper mb-3">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Descrição</th>
+              <th>Pontos</th>
+            </tr>
+          </thead>
+          <tbody id="modal-history-body"></tbody>
+        </table>
+      </div>
+
+      <h3>Resgates Solicitados</h3>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Brinde</th>
+              <th>Loja</th>
+              <th>Data</th>
+              <th>Situação</th>
+            </tr>
+          </thead>
+          <tbody id="modal-redemptions-body"></tbody>
+        </table>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-close-statement" class="btn btn-primary">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="../js/pages/admin-clientes.js"></script>
+</body>
+</html>

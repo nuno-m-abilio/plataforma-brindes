@@ -2,16 +2,127 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Resgate de brindes - Plataforma de Brindes</title>
-  <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/components.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vitrine de Brindes | Shaw Brindes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
 </head>
 <body>
+  <header class="navbar">
+    <div class="container">
+      <a href="./resgate.html" class="navbar-brand">Shaw <span>Brindes</span></a>
+      <nav class="navbar-links">
+        <a href="./resgate.html" class="active">Vitrine</a>
+        <a href="./regulamento.html">Regulamento</a>
+        <button type="button" id="btn-logout" class="btn btn-sm btn-outline" style="color: #fff; border-color: #4a6b5d;">Sair</button>
+      </nav>
+    </div>
+  </header>
+
   <main class="container">
-    <h1>Resgate de brindes</h1>
-    <!-- TODO -->
+    <!-- Cabeçalho de Saldo e Saudação -->
+    <section class="card mb-3" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+      <div>
+        <p style="font-size: 1.15rem; margin: 0 0 4px; color: var(--color-muted);">
+          Olá, <strong id="user-name" style="color: var(--color-primary-dark); font-size: 1.25rem;">...</strong>
+        </p>
+        <h1 style="margin: 0 0 4px;">Seu saldo: <span id="user-points" style="color: var(--color-accent);">0</span> pontos</h1>
+        <span class="text-muted">Última atualização: <span id="user-updated">-</span></span>
+      </div>
+      <div id="zero-points-hint" class="alert alert-info hidden" style="margin-bottom: 0; max-width: 440px;">
+        Você ainda não possui pontos disponíveis. A cada <strong>R$ 100,00</strong> em compras nas lojas participantes você ganha 1 ponto. <a href="./regulamento.html">Saiba mais</a>.
+      </div>
+    </section>
+
+    <!-- Barra de Abas -->
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="tab-vitrine">Brindes Disponíveis</button>
+      <button type="button" class="tab-btn" data-tab="tab-resgates">Meus Resgates</button>
+      <button type="button" class="tab-btn" data-tab="tab-extrato">Extrato de Pontos</button>
+    </div>
+
+    <!-- Aba 1: Vitrine -->
+    <section id="tab-vitrine" class="tab-panel">
+      <div id="empty-catalog" class="card text-center hidden">
+        <p class="text-muted">O catálogo de brindes está sendo atualizado. Volte em breve!</p>
+      </div>
+      <div id="rewards-grid" class="grid-rewards"></div>
+    </section>
+
+    <!-- Aba 2: Meus Resgates -->
+    <section id="tab-resgates" class="tab-panel hidden">
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Código de Retirada</th>
+              <th>Brinde</th>
+              <th>Loja de Retirada</th>
+              <th>Pontos</th>
+              <th>Data</th>
+              <th>Situação</th>
+            </tr>
+          </thead>
+          <tbody id="redemptions-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Aba 3: Extrato de Pontos -->
+    <section id="tab-extrato" class="tab-panel hidden">
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Descrição</th>
+              <th>Pontos</th>
+            </tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
-  <script type="module" src="/js/pages/resgate.js"></script>
+
+  <!-- Modal de Confirmação de Resgate -->
+  <div id="confirm-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h2 id="modal-title">Confirmar Resgate</h2>
+      <div class="card mt-2" style="background: var(--color-bg);">
+        <p style="margin: 0 0 6px;"><strong>Brinde:</strong> <span id="modal-reward-name"></span></p>
+        <p style="margin: 0 0 6px;"><strong>Loja de retirada:</strong> <span id="modal-store"></span></p>
+        <p style="margin: 0 0 6px;"><strong>Custo:</strong> <span id="modal-cost"></span> pontos</p>
+        <p style="margin: 0;"><strong>Saldo após resgate:</strong> <span id="modal-remaining"></span> pontos</p>
+      </div>
+      <p class="text-muted mt-2" style="font-size: 0.85rem;">
+        Ao confirmar, a loja responsável será notificada por e-mail e você terá até 30 dias para retirar seu brinde apresentando o código gerado.
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-modal" class="btn btn-outline">Cancelar</button>
+        <button type="button" id="btn-confirm-redemption" class="btn btn-accent">Confirmar resgate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Sucesso com Código -->
+  <div id="success-modal" class="modal-backdrop hidden">
+    <div class="modal-box text-center">
+      <span class="badge badge-success mb-2">Resgate confirmado!</span>
+      <h2>Seu código de retirada</h2>
+      <div class="card mt-2 mb-2" style="background: var(--color-accent-light); border-color: #c7d9cf;">
+        <strong id="success-code" style="font-size: 1.8rem; letter-spacing: 3px; color: var(--color-primary-dark);"></strong>
+      </div>
+      <p id="success-instructions" class="text-muted"></p>
+      <div class="modal-actions" style="justify-content: center;">
+        <button type="button" id="btn-close-success" class="btn btn-primary">Entendi</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/pages/resgate.js"></script>
 </body>
 </html>
