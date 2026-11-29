@@ -4,9 +4,9 @@ const STORAGE_KEY = 'plataforma_brindes_mock_v1';
 
 const initialState = {
   stores: [
-    { id: 1, name: 'Loja Centro', city: 'Maringá' },
-    { id: 2, name: 'Loja Shopping', city: 'Maringá' },
-    { id: 3, name: 'Loja Zona 07', city: 'Maringá' }
+    { id: 1, name: 'Loja Centro', city: 'Maringá', email: 'centro@shawbrindes.local', active: true },
+    { id: 2, name: 'Loja Shopping', city: 'Maringá', email: 'shopping@shawbrindes.local', active: true },
+    { id: 3, name: 'Loja Zona 07', city: 'Maringá', email: 'zona07@shawbrindes.local', active: true }
   ],
   customers: [
     { id: 1, name: 'Maria Silva', phone: '5544999990001', pointsBalance: 25, updatedAt: '2026-11-28T14:00:00.000Z' },
@@ -64,6 +64,30 @@ const initialState = {
     { id: 2, customerId: 1, type: 'CREDIT_PURCHASE', points: 10, description: 'Compra importada - Loja Shopping', createdAt: '2026-11-28T14:00:00.000Z' },
     { id: 3, customerId: 2, type: 'CREDIT_PURCHASE', points: 8, description: 'Compra importada - Loja Zona 07', createdAt: '2026-11-27T10:30:00.000Z' }
   ],
+  imports: [
+    {
+      id: 1,
+      storeId: 1,
+      storeName: 'Loja Centro',
+      fileName: 'vendas_novembro_centro.csv',
+      adminName: 'Administrador',
+      total: 45,
+      accepted: 45,
+      rejected: 0,
+      createdAt: '2026-11-20T15:20:00.000Z'
+    },
+    {
+      id: 2,
+      storeId: 2,
+      storeName: 'Loja Shopping',
+      fileName: 'vendas_novembro_shopping.csv',
+      adminName: 'Administrador',
+      total: 32,
+      accepted: 30,
+      rejected: 2,
+      createdAt: '2026-11-28T14:00:00.000Z'
+    }
+  ],
   redemptions: [
     {
       id: 101,
@@ -109,7 +133,9 @@ function loadDb() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(initialState));
     return structuredClone(initialState);
   }
-  return JSON.parse(raw);
+  const parsed = JSON.parse(raw);
+  if (!parsed.imports) parsed.imports = structuredClone(initialState.imports);
+  return parsed;
 }
 
 function saveDb(db) {
@@ -147,6 +173,15 @@ export async function mockApi(path, { method = 'GET', body, formData } = {}) {
       fail(404, 'PHONE_NOT_FOUND', 'Telefone não localizado na base. Procure uma loja parceira para cadastrar suas compras.');
     }
     if (db.otp.used >= db.otp.total) {
+      db.otp.events.unshift({
+        id: Date.now(),
+        type: 'FRANQUIA_ESGOTADA',
+        amount: 0,
+        detail: `Solicitação bloqueada para ${normalized}`,
+        createdAt: new Date().toISOString(),
+        adminName: null
+      });
+      saveDb(db);
       fail(503, 'OTP_QUOTA_EXHAUSTED', 'Serviço de SMS temporariamente indisponível.');
     }
     db.otp.used += 1;
@@ -239,11 +274,64 @@ export async function mockApi(path, { method = 'GET', body, formData } = {}) {
     return redemption;
   }
 
-  // --- ADMIN ---
+  // --- STORES (LOJAS) ---
   if (method === 'GET' && cleanPath === '/stores') {
+    return db.stores.filter((s) => s.active !== false);
+  }
+
+  if (method === 'GET' && cleanPath === '/admin/stores') {
     return db.stores;
   }
 
+  if (method === 'POST' && cleanPath === '/admin/stores') {
+    if (!body?.email || !String(body.email).includes('@')) {
+      fail(400, 'VALIDATION_ERROR', 'Informe ao menos um e-mail institucional válido.');
+    }
+    const created = {
+      id: Date.now(),
+      name: String(body.name || '').trim() || `Loja ${db.stores.length + 1}`,
+      city: String(body.city || '').trim(),
+      email: String(body.email).trim(),
+      active: true
+    };
+    db.stores.push(created);
+    saveDb(db);
+    return created;
+  }
+
+  if (method === 'PUT' && cleanPath.startsWith('/admin/stores/')) {
+    const id = Number(cleanPath.split('/').pop());
+    const store = db.stores.find((s) => s.id === id);
+    if (!store) fail(404, 'STORE_NOT_FOUND', 'Loja não encontrada.');
+    if (!body?.email || !String(body.email).includes('@')) {
+      fail(400, 'VALIDATION_ERROR', 'Informe ao menos um e-mail institucional válido.');
+    }
+
+    store.name = body.name !== undefined ? String(body.name).trim() : store.name;
+    store.city = body.city !== undefined ? String(body.city).trim() : store.city;
+    store.email = String(body.email).trim();
+
+    db.rewards.forEach((r) => {
+      if (r.storeId === store.id) {
+        r.storeName = store.name || `Loja #${store.id}`;
+      }
+    });
+
+    saveDb(db);
+    return store;
+  }
+
+  if (method === 'PATCH' && cleanPath.startsWith('/admin/stores/') && cleanPath.endsWith('/status')) {
+    const id = Number(cleanPath.split('/')[3]);
+    const store = db.stores.find((s) => s.id === id);
+    if (!store) fail(404, 'STORE_NOT_FOUND', 'Loja não encontrada.');
+
+    store.active = Boolean(body?.active);
+    saveDb(db);
+    return store;
+  }
+
+  // --- ADMIN REWARDS ---
   if (method === 'GET' && cleanPath === '/admin/rewards') {
     return db.rewards;
   }
@@ -318,6 +406,7 @@ export async function mockApi(path, { method = 'GET', body, formData } = {}) {
     return { message: 'Brinde excluído permanentemente.' };
   }
 
+  // --- ADMIN REDEMPTIONS ---
   if (method === 'GET' && cleanPath === '/admin/redemptions') {
     const statusFilter = params.get('status');
     if (statusFilter) {
@@ -366,28 +455,58 @@ export async function mockApi(path, { method = 'GET', body, formData } = {}) {
     return { message: 'E-mail reenviado com sucesso.', redemption };
   }
 
+  // --- ADMIN POINTS & SMS ---
+  if (method === 'GET' && cleanPath === '/admin/points/imports') {
+    return db.imports;
+  }
+
   if (method === 'POST' && cleanPath === '/admin/points/import') {
-    if (!formData || !formData.get('file')) {
+    const file = formData?.get('file');
+    const storeId = Number(formData?.get('storeId'));
+    const store = db.stores.find((s) => s.id === storeId);
+
+    if (!store) {
+      fail(400, 'INVALID_STORE', 'Selecione uma loja de origem válida.');
+    }
+    if (!file) {
       fail(400, 'INVALID_CSV', 'Selecione um arquivo CSV válido.');
     }
+
+    const now = new Date().toISOString();
     const customer = db.customers[0];
     customer.pointsBalance += 5;
-    customer.updatedAt = new Date().toISOString();
+    customer.updatedAt = now;
+
     db.history.unshift({
       id: Date.now(),
       customerId: customer.id,
       type: 'CREDIT_PURCHASE',
       points: 5,
-      description: 'Importação CSV - Lote simulado',
-      createdAt: customer.updatedAt
+      description: `Compra importada - ${store.name}`,
+      createdAt: now
     });
-    saveDb(db);
-    return {
+
+    const report = {
       total: 12,
       accepted: 11,
       rejected: 1,
       errors: [{ line: 8, reason: 'Telefone fora do padrão (menos de 10 dígitos)' }]
     };
+
+    db.imports.unshift({
+      id: Date.now() + 1,
+      storeId: store.id,
+      storeName: store.name,
+      fileName: file.name || 'lote_importado.csv',
+      adminName: 'Administrador',
+      total: report.total,
+      accepted: report.accepted,
+      rejected: report.rejected,
+      createdAt: now
+    });
+
+    saveDb(db);
+    return report;
   }
 
   if (method === 'GET' && cleanPath === '/admin/otp/balance') {
