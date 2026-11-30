@@ -2,8 +2,6 @@ import * as repo from './stores.repository.js';
 import { AppError } from '../../utils/errors.js';
 import { parseId, validationError } from '../../utils/validation.js';
 
-// Regras de negócio do módulo stores. Não escreva SQL aqui (use o repository).
-
 const EMAIL_RE = /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/;
 
 const toStore = (s) => ({

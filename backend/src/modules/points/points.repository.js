@@ -80,12 +80,12 @@ export async function findCustomersByPhones(conn, phones) {
   return new Map(rows.map((r) => [r.phone, { id: r.id, active: Boolean(r.active) }]));
 }
 
-// Devolve Set com os id_transacao já gravados nesta loja, em minúsculas
+// Devolve Set com os id_transacao já importados nesta loja, em minúsculas
 // (a collation do MySQL ignora maiúsculas, então "tx1" e "TX1" são o mesmo ID).
 export async function findExistingExternalIds(conn, storeId, externalIds) {
   if (!externalIds.length) return new Set();
   const [rows] = await conn.query(
-    'SELECT external_id FROM point_movements WHERE store_id = ? AND external_id IN (?)',
+    'SELECT external_id FROM purchases WHERE store_id = ? AND external_id IN (?)',
     [storeId, externalIds]
   );
   return new Set(rows.map((r) => r.external_id.toLowerCase()));
@@ -111,7 +111,35 @@ export async function upsertCustomer(conn, { name, phone, storeId }) {
   return { id: result.insertId, created: result.affectedRows === 1 };
 }
 
-// rows: [[customer_id, type, points, store_id, external_id, purchase_amount, purchase_date, import_batch_id], ...]
+// Trava os clientes (em ordem de id, para duas importações não se enroscarem) e devolve
+// Map(customerId -> total gasto em centavos). Dentro da trava ninguém mais soma ao total.
+export async function lockSpentCents(conn, customerIds) {
+  const [rows] = await conn.query(
+    'SELECT id, CAST(ROUND(total_spent * 100) AS SIGNED) AS cents FROM customers WHERE id IN (?) ORDER BY id FOR UPDATE',
+    [customerIds]
+  );
+  return new Map(rows.map((r) => [r.id, Number(r.cents)]));
+}
+
+export async function insertPurchases(conn, rows) {
+  const CHUNK = 500;
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    await conn.query(
+      `INSERT INTO purchases (customer_id, store_id, external_id, amount, purchase_date, import_batch_id)
+       VALUES ?`,
+      [rows.slice(i, i + CHUNK)]
+    );
+  }
+}
+
+// Grava o novo total gasto e soma os pontos ganhos ao saldo (mesma transação do ledger)
+export async function applyPurchaseTotals(conn, customerId, totalSpent, points) {
+  await conn.query(
+    'UPDATE customers SET total_spent = ?, points_balance = points_balance + ? WHERE id = ?',
+    [totalSpent, points, customerId]
+  );
+}
+
 export async function insertMovements(conn, rows) {
   const CHUNK = 500;
   for (let i = 0; i < rows.length; i += CHUNK) {
@@ -122,11 +150,4 @@ export async function insertMovements(conn, rows) {
       [rows.slice(i, i + CHUNK)]
     );
   }
-}
-
-export async function addBalance(conn, customerId, points) {
-  await conn.query(
-    'UPDATE customers SET points_balance = points_balance + ? WHERE id = ?',
-    [points, customerId]
-  );
 }

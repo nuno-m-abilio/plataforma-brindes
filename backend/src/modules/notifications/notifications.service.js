@@ -1,8 +1,6 @@
 import * as repo from './notifications.repository.js';
 import { sendMail } from '../../providers/mailer.js';
 
-// Regras de negócio do módulo notifications. Não escreva SQL aqui (use o repository).
-
 // Avisa a loja do brinde sobre um resgate. Nunca lança erro: devolve true/false,
 // porque uma falha no e-mail não pode desfazer o resgate (chamar depois do commit).
 export async function notifyStoreOfRedemption(redemptionId) {

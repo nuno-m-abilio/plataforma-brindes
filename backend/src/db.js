@@ -1,3 +1,5 @@
+// Arquivo db.js
+
 import mysql from 'mysql2/promise';
 import { config } from './config.js';
 
@@ -8,7 +10,6 @@ export const pool = mysql.createPool({
 });
 
 // Executa fn(conn) dentro de uma transação (commit ou rollback automáticos).
-// Uso: await withTransaction(async (conn) => { await conn.query(...); });
 export async function withTransaction(fn) {
   const conn = await pool.getConnection();
   try {

@@ -40,9 +40,10 @@ before(async () => {
   const max = async (table) => (await pool.query(`SELECT COALESCE(MAX(id), 0) AS v FROM ${table}`))[0][0].v;
   snapshot = {
     movement: await max('point_movements'),
+    purchase: await max('purchases'),
     batch: await max('import_batches'),
     customer: await max('customers'),
-    balances: (await pool.query('SELECT id, points_balance FROM customers'))[0],
+    balances: (await pool.query('SELECT id, points_balance, total_spent FROM customers'))[0],
   };
   server = app.listen(0);
   base = `http://localhost:${server.address().port}`;
@@ -64,10 +65,14 @@ before(async () => {
 
 after(async () => {
   await pool.query('DELETE FROM point_movements WHERE id > ?', [snapshot.movement]);
+  await pool.query('DELETE FROM purchases WHERE id > ?', [snapshot.purchase]);
   await pool.query('DELETE FROM import_batches WHERE id > ?', [snapshot.batch]);
   await pool.query('DELETE FROM customers WHERE id > ?', [snapshot.customer]);
-  for (const { id, points_balance } of snapshot.balances) {
-    await pool.query('UPDATE customers SET points_balance = ? WHERE id = ?', [points_balance, id]);
+  for (const { id, points_balance, total_spent } of snapshot.balances) {
+    await pool.query(
+      'UPDATE customers SET points_balance = ?, total_spent = ? WHERE id = ?',
+      [points_balance, total_spent, id]
+    );
   }
   server.close();
   await pool.end();
@@ -153,6 +158,16 @@ test('transação já importada na mesma loja é rejeitada e o lote não é regi
   assert.equal(batchesAfter, batchesBefore);
 });
 
+test('compra anterior ao início do programa (setembro) é rejeitada', async () => {
+  const csv = `id_transacao,telefone,valor,data\n${RUN}-OLD,5544999990001,500.00,2026-08-31\n`;
+  const r = await upload({ csv });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.accepted, 0);
+  assert.equal(r.body.rejected, 1);
+  assert.equal(r.body.pointsGranted, 0);
+  assert.match(r.body.errors[0].reason, /^Compra anterior ao início do programa/);
+});
+
 test('o mesmo id_transacao em outra loja é aceito', async () => {
   const mariaBefore = await balanceOf(1);
   const csv = `id_transacao,telefone,valor,data\n${RUN}-1,5544999990001,100.00,2026-11-09\n`;
@@ -164,6 +179,44 @@ test('o mesmo id_transacao em outra loja é aceito', async () => {
   const hist = await call('GET', '/me/points/history', { token: customerToken });
   assert.equal(hist.body[0].description, 'Compra importada - Loja Shopping');
   assert.equal(hist.body[0].points, 1);
+});
+
+test('RN01: pontos usam o total acumulado, não cada compra isolada', async () => {
+  const phone = `449${digits8()}`;
+  const full = `55${phone}`;
+  const state = async () => (await pool.query(
+    'SELECT points_balance AS points, total_spent AS spent FROM customers WHERE phone = ?', [full]
+  ))[0][0];
+  const send = (rows, name) => upload({
+    csv: ['id_transacao,telefone,valor,data', ...rows.map(([id, v]) => `${RUN}-${id},${phone},${v},2026-11-10`)].join('\n') + '\n',
+    name,
+  });
+
+  // Duas compras de R$ 150 no mesmo arquivo: R$ 300 = 3 pontos (por linha seriam 2)
+  const first = await send([['C1', '150.00'], ['C2', '150.00']], 'acum-1.csv');
+  assert.equal(first.body.pointsGranted, 3);
+  assert.deepEqual(await state(), { points: 3, spent: '300.00' });
+
+  // R$ 60 em outro arquivo: R$ 360, ainda 3 pontos (os centavos não se perdem)
+  const second = await send([['C3', '60.00']], 'acum-2.csv');
+  assert.equal(second.body.accepted, 1);
+  assert.equal(second.body.pointsGranted, 0);
+  assert.deepEqual(await state(), { points: 3, spent: '360.00' });
+
+  // Mais R$ 40: R$ 400 = 4 pontos. A compra de R$ 60 (0 pontos) reenviada é barrada
+  const third = await send([['C3', '60.00'], ['C4', '40.00']], 'acum-3.csv');
+  assert.equal(third.body.accepted, 1);
+  assert.equal(third.body.rejected, 1);
+  assert.equal(third.body.errors[0].reason, 'Transação já importada anteriormente');
+  assert.equal(third.body.pointsGranted, 1);
+  assert.deepEqual(await state(), { points: 4, spent: '400.00' });
+
+  const [[{ credited }]] = await pool.query(
+    `SELECT COALESCE(SUM(m.points), 0) AS credited FROM point_movements m
+       JOIN customers c ON c.id = m.customer_id
+      WHERE c.phone = ? AND m.type = 'CREDIT_IMPORT'`, [full]
+  );
+  assert.equal(Number(credited), 4);
 });
 
 test('CSV com ";", BOM e valor com vírgula decimal', async () => {

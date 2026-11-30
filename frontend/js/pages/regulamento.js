@@ -1,3 +1,5 @@
+// Arquivo regulamentos.js
+
 import { getToken, getRole } from '../session.js';
 
 const linkHome = document.querySelector('#link-home');

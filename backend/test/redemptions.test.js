@@ -15,13 +15,15 @@ let base;
 let adminToken;
 
 async function call(method, path, { token, body } = {}) {
+  // fetch recusa body em GET/HEAD (TypeError), então ele só vai nos outros métodos
+  const withBody = body !== undefined && method !== 'GET' && method !== 'HEAD';
   const res = await fetch(`${base}/api${path}`, {
     method,
     headers: {
-      ...(body && { 'Content-Type': 'application/json' }),
+      ...(withBody && { 'Content-Type': 'application/json' }),
       ...(token && { Authorization: `Bearer ${token}` }),
     },
-    body: body ? JSON.stringify(body) : undefined,
+    body: withBody ? JSON.stringify(body) : undefined,
   });
   return { status: res.status, body: await res.json() };
 }

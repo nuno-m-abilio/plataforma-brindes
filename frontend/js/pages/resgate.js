@@ -1,3 +1,5 @@
+// Arquivo resgate.js
+
 import { api } from '../api.js';
 import { requireAuth, logout } from '../session.js';
 import { formatDate, showToast } from '../utils.js';

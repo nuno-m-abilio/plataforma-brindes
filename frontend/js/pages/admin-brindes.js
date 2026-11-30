@@ -1,3 +1,5 @@
+// Arquivo admin-brindes.js
+
 import { api } from '../api.js';
 import { requireAuth, logout } from '../session.js';
 import { showToast } from '../utils.js';

@@ -1,8 +1,10 @@
+// Arquivo api.js
+
 import { getToken, getRole, clearSession } from './session.js';
 import { mockApi } from './mock.js';
 
-// Altere para false quando o back-end estiver rodando com todos os endpoints
-export const USE_MOCK = true;
+// true = dados simulados no navegador (sem back-end). false = API real em /api.
+export const USE_MOCK = false;
 
 export async function api(path, { method = 'GET', body, formData } = {}) {
   if (USE_MOCK) {

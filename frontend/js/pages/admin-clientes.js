@@ -1,3 +1,5 @@
+// Arquivo admin-clientes.js
+
 import { api } from '../api.js';
 import { requireAuth, logout } from '../session.js';
 import { formatDate, formatPhone, onlyDigits, showToast } from '../utils.js';

@@ -1,3 +1,5 @@
+// Arquivo session.js
+
 // Guarda token e perfil na sessionStorage (some ao fechar a aba).
 export function saveSession({ token, role }) {
   sessionStorage.setItem('token', token);

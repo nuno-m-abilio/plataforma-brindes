@@ -1,3 +1,5 @@
+// Arquivo admin-login.js
+
 import { api } from '../api.js';
 import { saveSession, getToken, getRole } from '../session.js';
 import { showToast } from '../utils.js';

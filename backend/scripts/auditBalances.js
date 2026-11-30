@@ -27,6 +27,24 @@ const checks = [
                    WHERE m.redemption_id = r.id AND m.type = 'REFUND_REDEMPTION')
                  <> IF(r.status = 'CANCELADO', 1, 0)`,
   },
+  {
+    title: 'Total gasto diferente da soma das compras importadas',
+    sql: `SELECT c.id, c.name, c.total_spent AS cache,
+                 COALESCE(SUM(p.amount), 0) AS purchases
+            FROM customers c
+            LEFT JOIN purchases p ON p.customer_id = c.id
+           GROUP BY c.id, c.name, c.total_spent
+          HAVING c.total_spent <> COALESCE(SUM(p.amount), 0)`,
+  },
+  {
+    title: 'Pontos de compras diferentes de FLOOR(total gasto / 100) (RN01)',
+    sql: `SELECT * FROM (
+            SELECT c.id, c.name, FLOOR(c.total_spent / 100) AS expected,
+                   COALESCE((SELECT SUM(m.points) FROM point_movements m
+                              WHERE m.customer_id = c.id AND m.type = 'CREDIT_IMPORT'), 0) AS credited
+              FROM customers c
+          ) t WHERE t.expected <> t.credited`,
+  },
 ];
 
 let problems = 0;

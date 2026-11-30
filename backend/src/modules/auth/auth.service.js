@@ -6,6 +6,7 @@ import { config } from '../../config.js';
 import { AppError } from '../../utils/errors.js';
 import { signToken } from '../../utils/token.js';
 import { smsProvider } from '../../providers/index.js';
+import { normalizePhone } from '../../utils/phone.js';
 
 // Regras de negócio do módulo auth. Não escreva SQL aqui (use o repository).
 
@@ -14,19 +15,19 @@ const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
 // Comparado quando o e-mail não existe, para a resposta levar o mesmo tempo (não revela e-mails cadastrados).
 const DUMMY_HASH = bcrypt.hashSync('senha-que-nunca-confere', 10);
 
-function normalizePhone(phone) {
-  const digits = String(phone ?? '').replace(/\D/g, '');
-  if (!/^[0-9]{10,15}$/.test(digits)) {
+function normalizeOrFail(phone) {
+  const normalized = normalizePhone(phone);
+  if (!normalized) {
     throw new AppError(400, 'INVALID_PHONE', 'Informe o telefone com DDD (somente números).');
   }
-  return digits;
+  return normalized;
 }
 
 const invalidCode = () =>
   new AppError(400, 'OTP_INVALID', 'Código inválido ou expirado.');
 
 export async function requestOtp(phone) {
-  const normalized = normalizePhone(phone);
+  const normalized = normalizeOrFail(phone);
   const customer = await repo.findActiveCustomerByPhone(normalized);
   if (!customer) {
     throw new AppError(404, 'PHONE_NOT_FOUND',
@@ -77,7 +78,7 @@ export async function requestOtp(phone) {
 }
 
 export async function verifyOtp(phone, code) {
-  const normalized = normalizePhone(phone);
+  const normalized = normalizeOrFail(phone);
   if (!/^[0-9]{6}$/.test(String(code ?? ''))) throw invalidCode();
 
   const customer = await repo.findActiveCustomerByPhone(normalized);

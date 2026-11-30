@@ -4,6 +4,7 @@ import * as repo from './points.repository.js';
 import { withTransaction } from '../../db.js';
 import { config } from '../../config.js';
 import { AppError } from '../../utils/errors.js';
+import { normalizePhone } from '../../utils/phone.js';
 
 // Regras de negócio do módulo points. Não escreva SQL aqui (use o repository).
 
@@ -95,25 +96,20 @@ function parseDate(raw) {
   return ok ? `${y}-${m}-${d}` : null;
 }
 
-// Telefone com 10 ou 11 dígitos (DDD + número) ganha o DDI 55.
-function normalizeCsvPhone(raw) {
-  let digits = String(raw ?? '').replace(/\D/g, '');
-  if (digits.length === 10 || digits.length === 11) digits = `55${digits}`;
-  return /^[0-9]{10,15}$/.test(digits) ? digits : null;
-}
-
 // Nomes de arquivo podem chegar em latin1; só converte se o resultado for UTF-8 válido.
 function fixFileName(name) {
   const converted = Buffer.from(name, 'latin1').toString('utf8');
   return (converted.includes('\uFFFD') ? name : converted).slice(0, 255);
 }
 
+const formatBr = (iso) => iso.split('-').reverse().join('/');
+
 function validateRow(record) {
   const externalId = String(record.id_transacao ?? '').trim();
   if (!externalId) return { error: 'ID da transação ausente' };
   if (externalId.length > 80) return { error: 'ID da transação muito longo (máx. 80 caracteres)' };
 
-  const phone = normalizeCsvPhone(record.telefone);
+  const phone = normalizePhone(record.telefone);
   if (!phone) return { error: 'Telefone inválido' };
 
   const cents = parseCents(record.valor);
@@ -121,6 +117,10 @@ function validateRow(record) {
 
   const purchaseDate = parseDate(record.data);
   if (!purchaseDate) return { error: 'Data inválida (use AAAA-MM-DD ou DD/MM/AAAA)' };
+  // RN03: compras anteriores ao início do programa não pontuam (datas AAAA-MM-DD comparam como texto)
+  if (purchaseDate < config.rules.programStartDate) {
+    return { error: `Compra anterior ao início do programa (${formatBr(config.rules.programStartDate)})` };
+  }
 
   const name = String(record.nome ?? '').trim().slice(0, 120) || `Cliente ${phone}`;
 
@@ -130,9 +130,9 @@ function validateRow(record) {
       phone,
       name,
       purchaseDate,
+      cents,
       amount: (cents / 100).toFixed(2),
-      // FLOOR(valor / 100) por linha. Compra abaixo de R$ 100 = 0 pontos.
-      points: Math.floor(cents / (config.rules.brlPerPoint * 100)),
+      // Os pontos não são calculados aqui: RN01 usa o total acumulado do cliente (ver importPoints).
     },
   };
 }
@@ -239,8 +239,9 @@ export async function importPoints(adminId, { storeId: rawStoreId, file }) {
         accepted: report.accepted, rejected: report.rejected,
       });
 
-      const movements = [];
-      const deltas = new Map(); // customerId -> pontos a somar no saldo
+      // Toda compra aceita é gravada (mesmo a de menos de R$ 100): ela compõe o total gasto
+      const purchases = [];
+      const addedCents = new Map(); // customerId -> centavos desta importação
       for (const row of accepted) {
         let customer = customers.get(row.phone);
         if (!customer) {
@@ -249,19 +250,33 @@ export async function importPoints(adminId, { storeId: rawStoreId, file }) {
           customers.set(row.phone, customer);
           if (created.created) report.customersCreated += 1;
         }
-        if (row.points > 0) {
-          movements.push([
-            customer.id, 'CREDIT_IMPORT', row.points, storeId,
-            row.externalId, row.amount, row.purchaseDate, batchId,
-          ]);
-          deltas.set(customer.id, (deltas.get(customer.id) ?? 0) + row.points);
-          report.pointsGranted += row.points;
+        purchases.push([customer.id, storeId, row.externalId, row.amount, row.purchaseDate, batchId]);
+        addedCents.set(customer.id, (addedCents.get(customer.id) ?? 0) + row.cents);
+      }
+
+      // RN01: pontos = FLOOR(total gasto / 100) menos o que o cliente já tinha ganho.
+      // Assim os centavos de compras diferentes se somam em vez de se perderem.
+      const centsPerPoint = config.rules.brlPerPoint * 100;
+      const customerIds = [...addedCents.keys()].sort((a, b) => a - b);
+      const spentBefore = await repo.lockSpentCents(conn, customerIds);
+      const movements = [];
+      for (const customerId of customerIds) {
+        const added = addedCents.get(customerId);
+        const before = spentBefore.get(customerId) ?? 0;
+        const after = before + added;
+        const points = Math.floor(after / centsPerPoint) - Math.floor(before / centsPerPoint);
+
+        await repo.applyPurchaseTotals(conn, customerId, (after / 100).toFixed(2), points);
+        if (points > 0) {
+          // 1 movimento por cliente: purchase_amount = quanto ele gastou nesta importação
+          movements.push([customerId, 'CREDIT_IMPORT', points, storeId, null, (added / 100).toFixed(2), null, batchId]);
+          report.pointsGranted += points;
         }
       }
 
-      // Ledger e cache de saldo mudam juntos, na mesma transação
+      // Compras, ledger e saldo mudam juntos, na mesma transação
+      await repo.insertPurchases(conn, purchases);
       await repo.insertMovements(conn, movements);
-      for (const [customerId, points] of deltas) await repo.addBalance(conn, customerId, points);
 
       return report;
     });

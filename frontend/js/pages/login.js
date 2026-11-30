@@ -1,3 +1,5 @@
+// Arquivo login.js
+
 import { api } from '../api.js';
 import { saveSession, getToken, getRole } from '../session.js';
 import { onlyDigits, formatPhone, showToast } from '../utils.js';
@@ -51,7 +53,7 @@ async function requestCode(phone) {
     displayPhone.textContent = formatPhone(phone);
 
     if (res.devCode) {
-      devBanner.textContent = `Modo de teste ativo — seu código OTP é: ${res.devCode}`;
+      devBanner.textContent = `Modo de teste ativo - seu código OTP é: ${res.devCode}`;
       devBanner.classList.remove('hidden');
     } else {
       devBanner.classList.add('hidden');

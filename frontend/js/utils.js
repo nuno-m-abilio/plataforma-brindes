@@ -1,3 +1,5 @@
+// Arquivo utils.js
+
 export function onlyDigits(value) {
   return String(value || '').replace(/\D/g, '');
 }

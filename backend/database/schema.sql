@@ -1,6 +1,4 @@
--- =====================================================
 -- Plataforma de Brindes - Schema MySQL 8
--- =====================================================
 DROP DATABASE IF EXISTS brindes;
 CREATE DATABASE brindes
   CHARACTER SET utf8mb4
@@ -31,6 +29,9 @@ CREATE TABLE customers (
   email          VARCHAR(160) NULL,
   store_id       INT UNSIGNED NULL,
   points_balance INT          NOT NULL DEFAULT 0,
+  -- RN01: total gasto nas lojas desde o início do programa. Os pontos de compras
+  -- são FLOOR(total_spent / 100), nunca calculados compra a compra.
+  total_spent    DECIMAL(12,2) NOT NULL DEFAULT 0,
   active         BOOLEAN      NOT NULL DEFAULT TRUE,
   created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -41,6 +42,7 @@ CREATE TABLE customers (
     FOREIGN KEY (store_id) REFERENCES stores (id)
     ON UPDATE CASCADE ON DELETE SET NULL,
   CONSTRAINT ck_customers_balance CHECK (points_balance >= 0),
+  CONSTRAINT ck_customers_spent   CHECK (total_spent >= 0),
   CONSTRAINT ck_customers_phone   CHECK (phone REGEXP '^[0-9]{10,15}$')
 ) ENGINE=InnoDB;
 
@@ -105,6 +107,35 @@ CREATE TABLE import_batches (
 ) ENGINE=InnoDB;
 
 -- -----------------------------------------------------
+-- Compras importadas (todas as linhas aceitas, inclusive as de menos de
+-- R$ 100). É a base do total gasto (RN01) e impede que a mesma transação
+-- seja somada duas vezes, mesmo em arquivos diferentes.
+-- -----------------------------------------------------
+CREATE TABLE purchases (
+  id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  customer_id     INT UNSIGNED    NOT NULL,
+  store_id        INT UNSIGNED    NOT NULL,
+  external_id     VARCHAR(80)     NOT NULL,
+  amount          DECIMAL(10,2)   NOT NULL,
+  purchase_date   DATE            NOT NULL,
+  import_batch_id INT UNSIGNED    NOT NULL,
+  created_at      DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_purchases_store_external (store_id, external_id),
+  KEY idx_purchases_customer (customer_id),
+  CONSTRAINT fk_purchases_customer
+    FOREIGN KEY (customer_id) REFERENCES customers (id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_purchases_store
+    FOREIGN KEY (store_id) REFERENCES stores (id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_purchases_batch
+    FOREIGN KEY (import_batch_id) REFERENCES import_batches (id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT ck_purchases_amount CHECK (amount >= 0)
+) ENGINE=InnoDB;
+
+-- -----------------------------------------------------
 -- Resgates
 -- -----------------------------------------------------
 CREATE TABLE redemptions (
@@ -135,9 +166,9 @@ CREATE TABLE redemptions (
 
 -- -----------------------------------------------------
 -- Ledger de pontos
--- store_id e external_id: preenchidos nos créditos de CSV.
--- A mesma transação financeira não gera pontos duas vezes
--- na mesma loja (lojas diferentes podem repetir o código).
+-- Crédito de CSV: 1 movimento por cliente em cada importação, com os pontos
+-- que o novo total gasto rendeu a mais (RN01). A unicidade das transações
+-- fica em purchases, external_id e purchase_date ficam livres para uso futuro.
 -- -----------------------------------------------------
 CREATE TABLE point_movements (
   id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

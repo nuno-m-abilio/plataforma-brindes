@@ -1,3 +1,5 @@
+// Arquivo mock.js
+
 import { onlyDigits } from './utils.js';
 
 const STORAGE_KEY = 'plataforma_brindes_mock_v1';
