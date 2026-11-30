@@ -1,18 +1,45 @@
-export const onlyDigits = (value) => String(value).replace(/\D/g, '');
+// Arquivo utils.js
 
-// 5544999990001 -> +55 (44) 99999-0001
-export function formatPhone(value) {
-  const d = onlyDigits(value);
-  if (d.length !== 13) return value;
-  return `+${d.slice(0, 2)} (${d.slice(2, 4)}) ${d.slice(4, 9)}-${d.slice(9)}`;
+export function onlyDigits(value) {
+  return String(value || '').replace(/\D/g, '');
 }
 
-export const formatDate = (iso) => new Date(iso).toLocaleString('pt-BR');
+export function formatPhone(phone) {
+  const digits = onlyDigits(phone);
+  if (digits.length === 13 && digits.startsWith('55')) {
+    return `(${digits.slice(2, 4)}) ${digits.slice(4, 9)}-${digits.slice(9)}`;
+  }
+  if (digits.length === 11) {
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+  }
+  return phone;
+}
+
+export function formatDate(isoString) {
+  if (!isoString) return '-';
+  return new Date(isoString).toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
 
 export function showToast(message, type = 'info') {
-  const el = document.createElement('div');
-  el.className = `toast toast--${type}`;
-  el.textContent = message; // textContent: nunca injete HTML vindo do servidor
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 3500);
+  let container = document.querySelector('.toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.className = 'toast-container';
+    document.body.appendChild(container);
+  }
+
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.remove();
+  }, 4000);
 }

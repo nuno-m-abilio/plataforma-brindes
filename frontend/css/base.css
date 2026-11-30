@@ -1,26 +1,92 @@
+/* Arquivo base.css */
+
 :root {
-  --color-primary: #1f6feb;
-  --color-primary-dark: #1558bf;
-  --color-bg: #f5f6f8;
+  --color-primary: #1b3b2b;
+  --color-primary-dark: #12281d;
+  --color-accent: #3d6352;
+  --color-accent-light: #e9f0ec;
+  --color-bg: #f7f7f5;
   --color-surface: #ffffff;
-  --color-text: #1c1e21;
-  --color-muted: #6b7280;
-  --color-danger: #d92d20;
-  --color-success: #12a150;
-  --radius: 10px;
+  --color-border: #e4e4e0;
+  --color-text: #1c1f1d;
+  --color-muted: #666c68;
+  --color-danger: #b91c1c;
+  --color-danger-bg: #fef2f2;
+  --color-success: #15803d;
+  --color-success-bg: #f0fdf4;
+  --color-warning: #b45309;
+  --color-warning-bg: #fffbeb;
+  --radius: 12px;
   --space: 16px;
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --shadow-sm: 0 1px 3px rgba(18, 40, 29, 0.04);
+  --shadow-md: 0 8px 24px rgba(18, 40, 29, 0.08);
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "Playfair Display", Georgia, serif;
 }
 
-*, *::before, *::after { box-sizing: border-box; }
+*, *::before, *::after {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
-  font-family: var(--font);
+  font-family: var(--font-sans);
   background: var(--color-bg);
   color: var(--color-text);
-  line-height: 1.5;
+  line-height: 1.6;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
 }
 
-.container { max-width: 1080px; margin: 0 auto; padding: var(--space); }
-h1, h2, h3 { line-height: 1.2; }
+.container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px var(--space);
+}
+
+h1, h2 {
+  font-family: var(--font-serif);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  margin-top: 0;
+  color: var(--color-primary-dark);
+}
+
+h3 {
+  font-family: var(--font-sans);
+  line-height: 1.3;
+  margin-top: 0;
+  color: var(--color-primary-dark);
+}
+
+a {
+  color: var(--color-accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.text-muted {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.mt-1 { margin-top: 8px; }
+.mt-2 { margin-top: 16px; }
+.mt-3 { margin-top: 24px; }
+.mb-2 { margin-bottom: 16px; }
+.mb-3 { margin-bottom: 24px; }

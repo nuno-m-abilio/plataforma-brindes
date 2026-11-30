@@ -1,17 +1,163 @@
+<!-- Página brindes.html -->
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin - Brindes - Plataforma de Brindes</title>
-  <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/components.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerenciar Brindes | Shaw Brindes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
 </head>
 <body>
+  <header class="navbar">
+    <div class="container">
+      <a href="./brindes.html" class="navbar-brand">Shaw <span>Brindes</span></a>
+      <nav class="navbar-links">
+        <a href="./brindes.html" class="active">Brindes</a>
+        <a href="./lojas.html">Lojas</a>
+        <a href="./clientes.html">Clientes</a>
+        <a href="./pontos.html">Pontos & SMS</a>
+        <a href="./resgates.html">Resgates</a>
+        <button type="button" id="btn-logout" class="btn btn-sm btn-outline" style="color: #fff; border-color: #4a6b5d;">Sair</button>
+      </nav>
+    </div>
+  </header>
+
   <main class="container">
-    <h1>Admin - Brindes</h1>
-    <!-- TODO -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+      <div>
+        <h1 style="margin: 0;">Catálogo de Brindes</h1>
+        <p class="text-muted" style="margin: 4px 0 0;">Cadastre itens, ajuste o estoque e gerencie a exibição na vitrine.</p>
+      </div>
+      <button type="button" id="btn-new-reward" class="btn btn-primary">+ Novo Brinde</button>
+    </div>
+
+    <!-- Barra de Pesquisa e Filtros -->
+    <section class="card mb-3" style="padding: 16px;">
+      <div style="display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 12px; align-items: end;">
+        <div>
+          <label class="form-label" for="search-reward">Pesquisar brinde</label>
+          <input type="search" id="search-reward" class="form-control" placeholder="Buscar por nome ou descrição...">
+        </div>
+
+        <div>
+          <label class="form-label" for="filter-store">Loja</label>
+          <div class="combobox" id="store-combobox">
+            <input
+              type="search"
+              id="filter-store"
+              class="form-control"
+              autocomplete="off"
+              placeholder="Digite ou selecione a loja..."
+            >
+            <div id="store-menu" class="combobox-menu hidden"></div>
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label" for="filter-status">Situação</label>
+          <select id="filter-status" class="form-control">
+            <option value="">Todas</option>
+            <option value="ACTIVE">Ativos (na vitrine)</option>
+            <option value="INACTIVE">Ocultos (inativos)</option>
+            <option value="OUT_OF_STOCK">Sem estoque</option>
+          </select>
+        </div>
+
+        <button type="button" id="btn-clear-filters" class="btn btn-outline">Limpar</button>
+      </div>
+    </section>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Brinde</th>
+            <th>Loja Responsável</th>
+            <th>Custo</th>
+            <th>Estoque</th>
+            <th>Situação</th>
+            <th style="width: 265px;">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="rewards-body"></tbody>
+      </table>
+    </div>
   </main>
-  <script type="module" src="/js/pages/admin-brindes.js"></script>
+
+  <!-- Modal Criar / Editar Brinde -->
+  <div id="reward-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h2 id="modal-form-title">Novo Brinde</h2>
+
+      <form id="form-reward" novalidate>
+        <input type="hidden" id="reward-id">
+
+        <div class="form-group">
+          <label class="form-label" for="reward-name">Nome do brinde *</label>
+          <input type="text" id="reward-name" class="form-control" placeholder="Ex.: Nécessaire Exclusiva">
+          <div id="name-error" class="field-error hidden"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="reward-desc">Descrição</label>
+          <textarea id="reward-desc" class="form-control" rows="2" placeholder="Detalhes do item..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="reward-store">Loja responsável pela entrega *</label>
+          <select id="reward-store" class="form-control"></select>
+          <div id="store-error" class="field-error hidden"></div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label" for="reward-cost">Custo em pontos *</label>
+            <input type="number" id="reward-cost" class="form-control" min="1" placeholder="10">
+            <div id="cost-error" class="field-error hidden"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="reward-stock">Quantidade em estoque *</label>
+            <input type="number" id="reward-stock" class="form-control" min="0" placeholder="5">
+            <div id="stock-error" class="field-error hidden"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="reward-image">URL da imagem</label>
+          <input type="url" id="reward-image" class="form-control" placeholder="https://...">
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-form" class="btn btn-outline">Cancelar</button>
+          <button type="submit" id="btn-save-reward" class="btn btn-primary">Salvar Brinde</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Confirmação de Exclusão Permanente -->
+  <div id="delete-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h2>Excluir brinde permanentemente?</h2>
+      <p class="text-muted">
+        Você está prestes a excluir <strong id="delete-reward-name"></strong> definitivamente do sistema. Essa ação não pode ser desfeita.
+      </p>
+      <p class="text-muted" style="font-size: 0.84rem;">
+        <em>Dica: se quiser apenas tirá-lo temporariamente da vitrine dos clientes, utilize o botão <strong>Ocultar</strong>.</em>
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-delete" class="btn btn-outline">Cancelar</button>
+        <button type="button" id="btn-confirm-delete" class="btn btn-danger">Excluir definitivamente</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="../js/pages/admin-brindes.js"></script>
 </body>
 </html>

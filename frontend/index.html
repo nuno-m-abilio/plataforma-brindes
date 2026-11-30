@@ -1,17 +1,78 @@
+<!-- Arquivo index.html -->
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login - Plataforma de Brindes</title>
-  <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/components.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrar | Shaw Brindes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
 </head>
 <body>
-  <main class="container">
-    <h1>Login</h1>
-    <!-- TODO -->
+  <header class="navbar">
+    <div class="container">
+      <a href="./index.html" class="navbar-brand">Shaw <span>Brindes</span></a>
+      <nav class="navbar-links">
+        <a href="./regulamento.html">Regulamento</a>
+        <a href="./admin/login.html">Área Administrativa</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="auth-wrapper">
+    <div class="card">
+      <h1>Acesse seus pontos</h1>
+      <p class="text-muted mb-3">Entre com o seu celular cadastrado nas lojas participantes para consultar seu saldo e resgatar brindes.</p>
+
+      <!-- Etapa 1: Solicitar OTP -->
+      <form id="form-phone" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="phone">Celular com DDD</label>
+          <input type="tel" id="phone" class="form-control" placeholder="(44) 99999-0001">
+          <div id="phone-error" class="field-error hidden"></div>
+        </div>
+
+        <div class="form-group">
+          <div style="display: flex; align-items: flex-start; gap: 8px;">
+            <input type="checkbox" id="lgpd" style="margin-top: 4px; accent-color: var(--color-primary);">
+            <label for="lgpd" class="text-muted" style="font-size: 0.85rem; cursor: pointer;">
+              Concordo com o uso do meu telefone para identificação e envio do código de acesso, conforme o <a href="./regulamento.html">Regulamento</a>.
+            </label>
+          </div>
+          <div id="lgpd-error" class="field-error hidden"></div>
+        </div>
+
+        <button type="submit" id="btn-request" class="btn btn-primary btn-block">Receber código por SMS</button>
+      </form>
+
+      <!-- Etapa 2: Validar OTP -->
+      <form id="form-otp" class="hidden" novalidate>
+        <div id="dev-banner" class="alert alert-info hidden"></div>
+
+        <p class="text-muted mb-2">
+          Enviamos um código de 6 dígitos para <strong id="display-phone"></strong>.
+        </p>
+
+        <div class="form-group">
+          <label class="form-label" for="code">Código de verificação</label>
+          <input type="text" id="code" class="form-control" inputmode="numeric" maxlength="6" placeholder="000000">
+          <div id="code-error" class="field-error hidden"></div>
+        </div>
+
+        <button type="submit" id="btn-verify" class="btn btn-accent btn-block">Entrar na plataforma</button>
+
+        <div class="mt-2 text-center" style="display: flex; justify-content: space-between; font-size: 0.88rem;">
+          <a href="#" id="btn-change-phone">Alterar número</a>
+          <a href="#" id="btn-resend">Reenviar código</a>
+        </div>
+      </form>
+    </div>
   </main>
-  <script type="module" src="/js/pages/login.js"></script>
+
+  <script type="module" src="./js/pages/login.js"></script>
 </body>
 </html>

@@ -1,5 +1,9 @@
-import { api } from '../api.js';
-import { saveSession } from '../session.js';
-import { showToast } from '../utils.js';
+// Arquivo regulamentos.js
 
-// TODO: lógica da página regulamento
+import { getToken, getRole } from '../session.js';
+
+const linkHome = document.querySelector('#link-home');
+if (getToken() && getRole() === 'CUSTOMER') {
+  linkHome.href = './resgate.html';
+  linkHome.textContent = 'Voltar à Vitrine';
+}
